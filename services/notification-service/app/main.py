@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any, AsyncGenerator
+from typing import Any
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,6 @@ from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 from shopwave_shared.events.schemas import KafkaTopics
 from shopwave_shared.exceptions.base import ShopWaveException
 from shopwave_shared.kafka.consumer import BaseKafkaConsumer
@@ -67,7 +67,7 @@ class NotificationHub:
         for ws in self._conns.get(user_id, []):
             try:
                 await ws.send_json(payload)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 dead.append(ws)
         for ws in dead:
             self.disconnect(user_id, ws)

@@ -3,10 +3,6 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, status
-from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.database import get_db
 from app.core.deps import get_current_user, get_current_user_payload, get_redis
 from app.core.security import get_public_key_pem
@@ -21,8 +17,9 @@ from app.schemas.auth import (
     UserResponse,
 )
 from app.services.auth_service import AuthService
-from shopwave_shared.exceptions.base import ShopWaveException
+from fastapi import APIRouter, Depends, Request, status
 from shopwave_shared.redis.client import RedisClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
@@ -76,7 +73,7 @@ async def logout(
     body: dict[str, Any] = {}
     try:
         body = await request.json()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
     await svc.logout(
         access_jti=payload["jti"],
@@ -86,7 +83,7 @@ async def logout(
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(
-    current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),  # noqa: B008
 ) -> UserResponse:
     """Get the currently authenticated user's profile."""
     return current_user  # type: ignore[return-value]

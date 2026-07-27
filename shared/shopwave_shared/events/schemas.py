@@ -5,10 +5,9 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
-
 
 # ─── Base Event ────────────────────────────────────────────────────────────────
 
@@ -17,7 +16,7 @@ class BaseEvent(BaseModel):
     event_type: str
     version: str = "1.0"
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    correlation_id: Optional[str] = None
+    correlation_id: str | None = None
     source_service: str
 
     class Config:
@@ -72,7 +71,7 @@ class UserLoggedInEvent(BaseEvent):
     source_service: str = "auth-service"
     user_id: str
     email: str
-    ip_address: Optional[str] = None
+    ip_address: str | None = None
 
 
 # ─── User Events ───────────────────────────────────────────────────────────────
@@ -164,7 +163,7 @@ class OrderCancelledEvent(BaseEvent):
     order_id: str
     user_id: str
     reason: str
-    compensation_step: Optional[str] = None  # saga compensation
+    compensation_step: str | None = None  # saga compensation
 
 
 class OrderShippedEvent(BaseEvent):
@@ -173,7 +172,7 @@ class OrderShippedEvent(BaseEvent):
     order_id: str
     user_id: str
     tracking_number: str
-    estimated_delivery: Optional[datetime] = None
+    estimated_delivery: datetime | None = None
 
 
 class OrderDeliveredEvent(BaseEvent):
@@ -215,7 +214,7 @@ class PaymentFailedEvent(BaseEvent):
     user_id: str
     amount: Decimal
     reason: str
-    error_code: Optional[str] = None
+    error_code: str | None = None
 
 
 class PaymentRefundedEvent(BaseEvent):

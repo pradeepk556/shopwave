@@ -3,10 +3,6 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional
-
-from jose import JWTError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.security import (
@@ -26,13 +22,14 @@ from app.schemas.auth import (
     RegisterResponse,
     TokenResponse,
 )
+from jose import JWTError
 from shopwave_shared.exceptions.base import (
     ConflictError,
     ForbiddenError,
-    NotFoundError,
     UnauthorizedError,
 )
 from shopwave_shared.redis.client import RedisClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -72,8 +69,8 @@ class AuthService:
     async def login(
         self,
         request: LoginRequest,
-        user_agent: Optional[str] = None,
-        ip_address: Optional[str] = None,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
     ) -> LoginResponse:
         user = await self._repo.get_by_email(request.email)
         if not user:
@@ -132,7 +129,7 @@ class AuthService:
 
     # ── Logout ────────────────────────────────────────────────────────────────
 
-    async def logout(self, access_jti: str, refresh_token: Optional[str] = None) -> None:
+    async def logout(self, access_jti: str, refresh_token: str | None = None) -> None:
         # Blacklist the access token until it naturally expires
         await self._redis.blacklist_token(
             access_jti, ttl=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60
@@ -152,8 +149,8 @@ class AuthService:
     async def _issue_tokens(
         self,
         user: User,
-        user_agent: Optional[str] = None,
-        ip_address: Optional[str] = None,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
     ) -> TokenResponse:
         access_token, _ = create_access_token(
             user_id=str(user.id),

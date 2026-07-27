@@ -3,23 +3,23 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 import httpx
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from tenacity import AsyncRetrying, stop_after_attempt, wait_exponential
-
-from shopwave_shared.exceptions.base import RateLimitError, ShopWaveException, UnauthorizedError
+from shopwave_shared.exceptions.base import (
+    ShopWaveException,
+)
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.redis.client import RedisClient
 from shopwave_shared.tracing.setup import instrument_app, setup_tracing
-
+from tenacity import AsyncRetrying, stop_after_attempt, wait_exponential
 
 logger = logging.getLogger(__name__)
 
@@ -92,9 +92,7 @@ def _is_public(path: str, method: str) -> bool:
     if path in PUBLIC_PATHS:
         return True
     # GET /api/v1/products* is public (catalog browsing)
-    if path.startswith("/api/v1/products") and method == "GET":
-        return True
-    return False
+    return path.startswith("/api/v1/products") and method == "GET"
 
 
 @asynccontextmanager
@@ -108,7 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         await _get_public_key(http)
         logger.info("JWT public key loaded from auth-service")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.warning("Could not pre-load JWT public key", extra={"error": str(exc)})
     logger.info("Gateway Service started")
     yield
@@ -168,7 +166,7 @@ async def gateway_middleware(request: Request, call_next) -> Response:
             request.state.user_id = payload.get("sub")
             request.state.user_role = payload.get("role")
             request.state.user_email = payload.get("email")
-        except JWTError as exc:
+        except JWTError:
             return JSONResponse(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 content={"error": "UNAUTHORIZED", "message": "Invalid or expired token."},
@@ -230,7 +228,7 @@ async def proxy(request: Request, path: str) -> Response:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={"error": "SERVICE_UNAVAILABLE", "message": "Upstream service unreachable."},
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.error("Proxy error", extra={"path": full_path, "error": str(exc)})
         return JSONResponse(
             status_code=status.HTTP_502_BAD_GATEWAY,

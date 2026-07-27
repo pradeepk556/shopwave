@@ -1,7 +1,7 @@
 """Base exception hierarchy for all ShopWave services."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
 class ShopWaveException(Exception):
@@ -13,9 +13,9 @@ class ShopWaveException(Exception):
 
     def __init__(
         self,
-        message: Optional[str] = None,
-        error_code: Optional[str] = None,
-        details: Optional[Any] = None,
+        message: str | None = None,
+        error_code: str | None = None,
+        details: Any | None = None,
     ) -> None:
         self.message = message or self.__class__.message
         self.error_code = error_code or self.__class__.error_code

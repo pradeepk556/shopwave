@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
-import uuid
 import logging
+import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated, Any, AsyncGenerator, Optional
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,15 +16,10 @@ from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import String, Numeric, DateTime, Index, Text, Boolean, Integer, func
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import select, update
-from datetime import datetime, timezone
-
 from shopwave_shared.events.schemas import (
-    KafkaTopics, InventoryReservedEvent, InventoryReservationFailedEvent,
+    InventoryReservationFailedEvent,
+    InventoryReservedEvent,
+    KafkaTopics,
 )
 from shopwave_shared.exceptions.base import NotFoundError, ShopWaveException
 from shopwave_shared.kafka.consumer import BaseKafkaConsumer
@@ -30,6 +27,21 @@ from shopwave_shared.kafka.producer import KafkaProducerClient
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.redis.client import RedisClient
 from shopwave_shared.tracing.setup import instrument_app, setup_tracing
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 logger = logging.getLogger(__name__)
 CACHE_TTL = 300
@@ -103,26 +115,26 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 class CreateProductRequest(BaseModel):
     name: str = Field(min_length=1, max_length=500)
-    description: Optional[str] = None
+    description: str | None = None
     price: Decimal = Field(gt=0)
     stock: int = Field(ge=0)
-    category: Optional[str] = None
-    image_url: Optional[str] = None
+    category: str | None = None
+    image_url: str | None = None
 
 
 class UpdateProductRequest(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    price: Optional[Decimal] = Field(None, gt=0)
-    stock: Optional[int] = Field(None, ge=0)
-    category: Optional[str] = None
-    is_active: Optional[bool] = None
+    name: str | None = None
+    description: str | None = None
+    price: Decimal | None = Field(None, gt=0)
+    stock: int | None = Field(None, ge=0)
+    category: str | None = None
+    is_active: bool | None = None
 
 
 class ProductResponse(BaseModel):
-    id: uuid.UUID; name: str; description: Optional[str]; price: Decimal
-    stock: int; category: Optional[str]; vendor_id: str; is_active: bool
-    image_url: Optional[str]; created_at: datetime; updated_at: datetime
+    id: uuid.UUID; name: str; description: str | None; price: Decimal
+    stock: int; category: str | None; vendor_id: str; is_active: bool
+    image_url: str | None; created_at: datetime; updated_at: datetime
     model_config = {"from_attributes": True}
 
 
@@ -198,8 +210,8 @@ async def create_product(
 async def list_products(
     request: Request, db: Annotated[AsyncSession, Depends(get_db)],
     page: int = Query(1, ge=1), page_size: int = Query(20, le=100),
-    category: Optional[str] = None, q: Optional[str] = None,
-    min_price: Optional[float] = None, max_price: Optional[float] = None,
+    category: str | None = None, q: str | None = None,
+    min_price: float | None = None, max_price: float | None = None,
 ) -> Any:
     redis: RedisClient = request.app.state.redis
     cache_key = f"products:list:{page}:{page_size}:{category}:{q}:{min_price}:{max_price}"

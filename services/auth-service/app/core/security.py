@@ -4,12 +4,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Optional
-
-from jose import JWTError, jwt
-from passlib.context import CryptContext
+from typing import Any
 
 from app.core.config import get_settings
+from jose import jwt
+from passlib.context import CryptContext
 
 settings = get_settings()
 
@@ -36,8 +35,8 @@ def _load_private_key() -> str:
     if path.exists():
         return path.read_text()
     # Fallback for local dev (generate ephemeral key)
-    from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     return key.private_bytes(
         serialization.Encoding.PEM,
@@ -51,8 +50,8 @@ def _load_public_key() -> str:
     if path.exists():
         return path.read_text()
     # Derive from private key
-    from cryptography.hazmat.primitives.serialization import load_pem_private_key
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
     priv = load_pem_private_key(_load_private_key().encode(), password=None)
     return priv.public_key().public_bytes(
         serialization.Encoding.PEM,
@@ -60,8 +59,8 @@ def _load_public_key() -> str:
     ).decode()
 
 
-_PRIVATE_KEY: Optional[str] = None
-_PUBLIC_KEY: Optional[str] = None
+_PRIVATE_KEY: str | None = None
+_PUBLIC_KEY: str | None = None
 
 
 def get_private_key() -> str:
@@ -80,7 +79,7 @@ def get_public_key() -> str:
 
 # ── Token creation ─────────────────────────────────────────────────────────────
 
-def create_access_token(user_id: str, email: str, role: str, extra: Optional[dict] = None) -> tuple[str, str]:
+def create_access_token(user_id: str, email: str, role: str, extra: dict | None = None) -> tuple[str, str]:
     """Returns (token, jti)."""
     jti = str(uuid.uuid4())
     now = datetime.now(timezone.utc)

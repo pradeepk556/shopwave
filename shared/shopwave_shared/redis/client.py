@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import redis.asyncio as aioredis
 from opentelemetry import trace
@@ -34,7 +34,7 @@ class RedisClient:
     async def ping(self) -> bool:
         try:
             return await self._client.ping()
-        except Exception:
+        except Exception:  # noqa: BLE001
             return False
 
     async def close(self) -> None:
@@ -42,10 +42,10 @@ class RedisClient:
 
     # ── Generic get/set ────────────────────────────────────────────────────────
 
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         return await self._client.get(key)
 
-    async def set(self, key: str, value: str, ttl: Optional[int] = None) -> None:
+    async def set(self, key: str, value: str, ttl: int | None = None) -> None:
         if ttl:
             await self._client.setex(key, ttl, value)
         else:
@@ -65,13 +65,13 @@ class RedisClient:
 
     # ── JSON helpers ───────────────────────────────────────────────────────────
 
-    async def get_json(self, key: str) -> Optional[Any]:
+    async def get_json(self, key: str) -> Any | None:
         value = await self._client.get(key)
         if value is None:
             return None
         return json.loads(value)
 
-    async def set_json(self, key: str, value: Any, ttl: Optional[int] = None) -> None:
+    async def set_json(self, key: str, value: Any, ttl: int | None = None) -> None:
         serialized = json.dumps(value, default=str)
         await self.set(key, serialized, ttl)
 
@@ -148,7 +148,7 @@ class RedisClient:
         key = f"session:{session_id}"
         await self.set_json(key, data, ttl)
 
-    async def get_session(self, session_id: str) -> Optional[dict[str, Any]]:
+    async def get_session(self, session_id: str) -> dict[str, Any] | None:
         return await self.get_json(f"session:{session_id}")
 
     async def delete_session(self, session_id: str) -> None:
@@ -183,5 +183,5 @@ class RedisClient:
                 "latency_ms": round(latency_ms, 2),
                 "redis_version": info.get("redis_version"),
             }
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             return {"status": "unhealthy", "error": str(exc)}

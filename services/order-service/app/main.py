@@ -2,35 +2,59 @@
 from __future__ import annotations
 
 import asyncio
-import uuid
 import logging
+import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated, Any, AsyncGenerator, Optional
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request, WebSocket, WebSocketDisconnect, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import String, Numeric, DateTime, ForeignKey, Index, Text
-from sqlalchemy.dialects.postgresql import UUID as PGUUID, JSONB
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import select, update
-from datetime import datetime, timezone
-
 from shopwave_shared.events.schemas import (
-    KafkaTopics, OrderCancelledEvent, OrderConfirmedEvent,
-    OrderCreatedEvent, OrderItem, OrderStatus, PaymentInitiatedEvent,
+    KafkaTopics,
+    OrderCreatedEvent,
+    OrderItem,
+    OrderStatus,
+    PaymentInitiatedEvent,
 )
-from shopwave_shared.exceptions.base import ConflictError, NotFoundError, ShopWaveException
+from shopwave_shared.exceptions.base import (
+    ConflictError,
+    NotFoundError,
+    ShopWaveException,
+)
 from shopwave_shared.kafka.consumer import BaseKafkaConsumer
 from shopwave_shared.kafka.producer import KafkaProducerClient
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.redis.client import RedisClient
 from shopwave_shared.tracing.setup import instrument_app, setup_tracing
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +103,7 @@ class Order(Base):
     saga_state: Mapped[str] = mapped_column(String(50), default="STARTED", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
-    items: Mapped[list["OrderLineItem"]] = relationship("OrderLineItem", back_populates="order", cascade="all, delete-orphan")
+    items: Mapped[list[OrderLineItem]] = relationship("OrderLineItem", back_populates="order", cascade="all, delete-orphan")
     __table_args__ = (Index("ix_orders_user_status", "user_id", "status"),)
 
 
@@ -92,7 +116,7 @@ class OrderLineItem(Base):
     quantity: Mapped[int] = mapped_column(nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     total_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    order: Mapped["Order"] = relationship("Order", back_populates="items")
+    order: Mapped[Order] = relationship("Order", back_populates="items")
 
 
 engine = create_async_engine(settings.ORDER_DB_URL, pool_pre_ping=True, pool_size=10)
@@ -154,7 +178,7 @@ class WsManager:
         for ws in self._conns.get(uid, []):
             try:
                 await ws.send_json(msg)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
                 pass
 
 

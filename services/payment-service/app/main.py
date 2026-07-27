@@ -2,36 +2,44 @@
 from __future__ import annotations
 
 import asyncio
-import uuid
 import logging
+import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any, AsyncGenerator
+from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
-from pydantic import BaseModel, Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import String, Numeric, DateTime, Index
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import select, update
-from datetime import datetime, timezone
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-
 from shopwave_shared.events.schemas import (
-    KafkaTopics, PaymentProcessedEvent, PaymentFailedEvent,
-    InventoryReservedEvent,
+    KafkaTopics,
+    PaymentFailedEvent,
+    PaymentProcessedEvent,
 )
-from shopwave_shared.exceptions.base import ConflictError, ShopWaveException, ExternalServiceError
+from shopwave_shared.exceptions.base import (
+    ExternalServiceError,
+    ShopWaveException,
+)
 from shopwave_shared.kafka.consumer import BaseKafkaConsumer
 from shopwave_shared.kafka.producer import KafkaProducerClient
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.redis.client import RedisClient
 from shopwave_shared.tracing.setup import instrument_app, setup_tracing
+from sqlalchemy import DateTime, Index, Numeric, String, select, update
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 logger = logging.getLogger(__name__)
 

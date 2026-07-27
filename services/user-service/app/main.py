@@ -1,27 +1,31 @@
 """User Service — profile management, addresses, RBAC."""
 from __future__ import annotations
 
-import uuid
 import logging
+import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, AsyncGenerator, Optional
+from datetime import datetime, timezone
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import String, DateTime, Boolean, ForeignKey, Text
-from sqlalchemy.dialects.postgresql import UUID as PGUUID, JSONB
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import select, update
-from datetime import datetime, timezone
-
-from shopwave_shared.exceptions.base import ForbiddenError, NotFoundError, ShopWaveException
+from shopwave_shared.exceptions.base import (
+    ForbiddenError,
+    NotFoundError,
+    ShopWaveException,
+)
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.tracing.setup import instrument_app, setup_tracing
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, select, update
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +72,7 @@ class UserProfile(Base):
     preferences: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
-    addresses: Mapped[list["Address"]] = relationship("Address", back_populates="profile", cascade="all, delete-orphan")
+    addresses: Mapped[list[Address]] = relationship("Address", back_populates="profile", cascade="all, delete-orphan")
 
 
 class Address(Base):
@@ -82,7 +86,7 @@ class Address(Base):
     zip_code: Mapped[str] = mapped_column(String(20), nullable=False)
     country: Mapped[str] = mapped_column(String(100), default="US", nullable=False)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    profile: Mapped["UserProfile"] = relationship("UserProfile", back_populates="addresses")
+    profile: Mapped[UserProfile] = relationship("UserProfile", back_populates="addresses")
 
 
 engine = create_async_engine(settings.USER_DB_URL, pool_pre_ping=True, pool_size=10)
@@ -100,11 +104,11 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 class UpdateProfileRequest(BaseModel):
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    phone: Optional[str] = None
-    avatar_url: Optional[str] = None
-    preferences: Optional[dict] = None
+    first_name: str | None = None
+    last_name: str | None = None
+    phone: str | None = None
+    avatar_url: str | None = None
+    preferences: dict | None = None
 
 
 class AddressRequest(BaseModel):
@@ -124,8 +128,8 @@ class AddressResponse(BaseModel):
 
 
 class ProfileResponse(BaseModel):
-    id: uuid.UUID; user_id: str; first_name: Optional[str]; last_name: Optional[str]
-    phone: Optional[str]; avatar_url: Optional[str]; preferences: dict
+    id: uuid.UUID; user_id: str; first_name: str | None; last_name: str | None
+    phone: str | None; avatar_url: str | None; preferences: dict
     addresses: list[AddressResponse]; created_at: datetime; updated_at: datetime
     model_config = {"from_attributes": True}
 

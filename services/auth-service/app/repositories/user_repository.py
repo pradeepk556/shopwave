@@ -3,13 +3,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
 
+from app.models.user import RefreshToken, Role, User
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-
-from app.models.user import RefreshToken, Role, User
 
 
 class UserRepository:
@@ -20,7 +18,7 @@ class UserRepository:
 
     # ── Role ──────────────────────────────────────────────────────────────────
 
-    async def get_role_by_name(self, name: str) -> Optional[Role]:
+    async def get_role_by_name(self, name: str) -> Role | None:
         result = await self._db.execute(select(Role).where(Role.name == name))
         return result.scalar_one_or_none()
 
@@ -38,19 +36,19 @@ class UserRepository:
 
     # ── User ──────────────────────────────────────────────────────────────────
 
-    async def get_by_id(self, user_id: uuid.UUID) -> Optional[User]:
+    async def get_by_id(self, user_id: uuid.UUID) -> User | None:
         result = await self._db.execute(
             select(User).options(selectinload(User.role)).where(User.id == user_id)
         )
         return result.scalar_one_or_none()
 
-    async def get_by_email(self, email: str) -> Optional[User]:
+    async def get_by_email(self, email: str) -> User | None:
         result = await self._db.execute(
             select(User).options(selectinload(User.role)).where(User.email == email)
         )
         return result.scalar_one_or_none()
 
-    async def get_by_username(self, username: str) -> Optional[User]:
+    async def get_by_username(self, username: str) -> User | None:
         result = await self._db.execute(
             select(User).options(selectinload(User.role)).where(User.username == username)
         )
@@ -120,8 +118,8 @@ class UserRepository:
         user_id: uuid.UUID,
         jti: str,
         expires_at: datetime,
-        user_agent: Optional[str] = None,
-        ip_address: Optional[str] = None,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
     ) -> RefreshToken:
         token = RefreshToken(
             user_id=user_id,
@@ -134,7 +132,7 @@ class UserRepository:
         await self._db.flush()
         return token
 
-    async def get_refresh_token(self, jti: str) -> Optional[RefreshToken]:
+    async def get_refresh_token(self, jti: str) -> RefreshToken | None:
         result = await self._db.execute(
             select(RefreshToken).where(RefreshToken.jti == jti, RefreshToken.is_revoked == False)
         )

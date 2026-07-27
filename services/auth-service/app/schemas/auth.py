@@ -3,10 +3,8 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
-
 
 # ── Request schemas ────────────────────────────────────────────────────────────
 
@@ -56,7 +54,7 @@ class ResetPasswordRequest(BaseModel):
 class RoleResponse(BaseModel):
     id: uuid.UUID
     name: str
-    description: Optional[str] = None
+    description: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -68,7 +66,7 @@ class UserResponse(BaseModel):
     role: RoleResponse
     is_active: bool
     is_verified: bool
-    last_login_at: Optional[datetime] = None
+    last_login_at: datetime | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

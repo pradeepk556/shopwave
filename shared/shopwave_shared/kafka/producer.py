@@ -3,21 +3,20 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Self
 
 from aiokafka import AIOKafkaProducer
 from aiokafka.errors import KafkaError
 from opentelemetry import trace
 from opentelemetry.propagate import inject
+from shopwave_shared.events.schemas import BaseEvent
+from shopwave_shared.exceptions.base import MessageBrokerError
 from tenacity import (
     retry,
     retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
 )
-
-from shopwave_shared.events.schemas import BaseEvent
-from shopwave_shared.exceptions.base import MessageBrokerError
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -47,7 +46,7 @@ class KafkaProducerClient:
         self._compression_type = compression_type
         self._max_batch_size = max_batch_size
         self._linger_ms = linger_ms
-        self._producer: Optional[AIOKafkaProducer] = None
+        self._producer: AIOKafkaProducer | None = None
 
     async def start(self) -> None:
         self._producer = AIOKafkaProducer(
@@ -79,8 +78,8 @@ class KafkaProducerClient:
         self,
         topic: str,
         event: BaseEvent,
-        key: Optional[str] = None,
-        headers: Optional[dict[str, str]] = None,
+        key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         """Publish a domain event to a Kafka topic with trace context injection."""
         if not self._producer:
@@ -132,9 +131,9 @@ class KafkaProducerClient:
                 )
                 raise
 
-    async def __aenter__(self) -> "KafkaProducerClient":
+    async def __aenter__(self) -> Self:
         await self.start()
         return self
 
-    async def __aexit__(self, *_: Any) -> None:
+    async def __aexit__(self, *_: object) -> None:
         await self.stop()

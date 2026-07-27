@@ -4,11 +4,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from app.core.database import Base
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.core.database import Base
 
 
 def utcnow() -> datetime:
@@ -23,7 +22,7 @@ class Role(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    users: Mapped[list["User"]] = relationship("User", back_populates="role")
+    users: Mapped[list[User]] = relationship("User", back_populates="role")
 
     def __repr__(self) -> str:
         return f"<Role {self.name}>"
@@ -45,8 +44,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
-    role: Mapped["Role"] = relationship("Role", back_populates="users")
-    refresh_tokens: Mapped[list["RefreshToken"]] = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
+    role: Mapped[Role] = relationship("Role", back_populates="users")
+    refresh_tokens: Mapped[list[RefreshToken]] = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index("ix_users_email_active", "email", "is_active"),
@@ -68,7 +67,7 @@ class RefreshToken(Base):
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
 
-    user: Mapped["User"] = relationship("User", back_populates="refresh_tokens")
+    user: Mapped[User] = relationship("User", back_populates="refresh_tokens")
 
     __table_args__ = (
         Index("ix_refresh_tokens_user_active", "user_id", "is_revoked"),

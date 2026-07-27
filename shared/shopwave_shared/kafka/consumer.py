@@ -5,13 +5,12 @@ import asyncio
 import json
 import logging
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from aiokafka import AIOKafkaConsumer, ConsumerRecord
 from aiokafka.errors import KafkaError
 from opentelemetry import trace
 from opentelemetry.propagate import extract
-
 from shopwave_shared.exceptions.base import MessageBrokerError
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,7 @@ class BaseKafkaConsumer(ABC):
         bootstrap_servers: str,
         topics: list[str],
         group_id: str,
-        dlq_producer: Optional[Any] = None,
+        dlq_producer: Any | None = None,
         auto_offset_reset: str = "earliest",
         enable_auto_commit: bool = False,
     ) -> None:
@@ -38,7 +37,7 @@ class BaseKafkaConsumer(ABC):
         self._dlq_producer = dlq_producer
         self._auto_offset_reset = auto_offset_reset
         self._enable_auto_commit = enable_auto_commit
-        self._consumer: Optional[AIOKafkaConsumer] = None
+        self._consumer: AIOKafkaConsumer | None = None
         self._running = False
 
     async def start(self) -> None:
@@ -86,7 +85,7 @@ class BaseKafkaConsumer(ABC):
                 try:
                     await self.handle_message(record.topic, record.value, headers_dict)
                     return
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     span.record_exception(exc)
                     if attempt < self.MAX_RETRIES:
                         await asyncio.sleep(2 ** attempt)
@@ -104,7 +103,7 @@ class BaseKafkaConsumer(ABC):
         }).encode("utf-8")
         try:
             await self._dlq_producer._producer.send_and_wait(dlq_topic, value=dlq_payload)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             logger.critical("Failed to send to DLQ", extra={"error": str(exc)})
 
     @abstractmethod

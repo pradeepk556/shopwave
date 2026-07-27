@@ -2,18 +2,17 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
-
-from fastapi import FastAPI, Request, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.v1.endpoints.auth import router as auth_router
 from app.core.config import get_settings
 from app.core.database import engine
 from app.models.user import Base
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from shopwave_shared.exceptions.base import ShopWaveException
 from shopwave_shared.middleware.logging import configure_logging
 from shopwave_shared.redis.client import RedisClient

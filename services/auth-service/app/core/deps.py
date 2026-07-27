@@ -3,16 +3,15 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Request, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import decode_token
 from app.repositories.user_repository import UserRepository
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError
 from shopwave_shared.redis.client import RedisClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
 _bearer = HTTPBearer(auto_error=False)
