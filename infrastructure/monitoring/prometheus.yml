@@ -1,0 +1,69 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: shopwave-local
+    environment: production
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8889"]
+
+  - job_name: gateway-service
+    static_configs:
+      - targets: ["gateway-service:8000"]
+    metrics_path: /metrics
+
+  - job_name: auth-service
+    static_configs:
+      - targets: ["auth-service:8001"]
+    metrics_path: /metrics
+
+  - job_name: user-service
+    static_configs:
+      - targets: ["user-service:8002"]
+    metrics_path: /metrics
+
+  - job_name: product-service
+    static_configs:
+      - targets: ["product-service:8003"]
+    metrics_path: /metrics
+
+  - job_name: order-service
+    static_configs:
+      - targets: ["order-service:8004"]
+    metrics_path: /metrics
+
+  - job_name: payment-service
+    static_configs:
+      - targets: ["payment-service:8005"]
+    metrics_path: /metrics
+
+  - job_name: notification-service
+    static_configs:
+      - targets: ["notification-service:8006"]
+    metrics_path: /metrics
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+
+  - job_name: kafka
+    static_configs:
+      - targets: ["kafka-exporter:9308"]
