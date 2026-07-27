@@ -79,23 +79,29 @@ jobs:
   deploy-production:
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && secrets.KUBECONFIG != ''
+    if: github.ref == 'refs/heads/main'
     environment:
       name: production
+    env:
+      HAS_KUBECONFIG: ${{ secrets.KUBECONFIG }}
     steps:
     - uses: actions/checkout@v4
+      if: ${{ env.HAS_KUBECONFIG != '' }}
 
     - name: Set Kubernetes Context
+      if: ${{ env.HAS_KUBECONFIG != '' }}
       uses: azure/k8s-set-context@v3
       with:
         method: kubeconfig
         kubeconfig: ${{ secrets.KUBECONFIG }}
 
     - name: Downcase Repository Owner Name
+      if: ${{ env.HAS_KUBECONFIG != '' }}
       id: repo_owner
       run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
     - name: Deploy Manifests
+      if: ${{ env.HAS_KUBECONFIG != '' }}
       run: |
         kubectl apply -f infrastructure/kubernetes/shopwave-stack.yaml
         
