@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '@/app/store'
 import { logout } from '@/features/auth/authSlice'
-import { ShoppingCart, User, LogOut, Shield, Bell } from 'lucide-react'
+import { ShoppingCart, LogOut, Shield, Bell } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export const Navbar = () => {

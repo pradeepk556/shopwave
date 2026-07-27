@@ -68,8 +68,11 @@ api.interceptors.response.use(
         const response = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
           refresh_token: refreshToken,
         })
-        const { access_token, refresh_token } = response.data
-        store.dispatch(setCredentials({ token: access_token, refreshToken, user: store.getState().auth.user }))
+        const { access_token } = response.data
+        const currentUser = store.getState().auth.user
+        if (currentUser) {
+          store.dispatch(setCredentials({ token: access_token, refreshToken, user: currentUser }))
+        }
         processQueue(null, access_token)
         isRefreshing = false
         originalRequest.headers.Authorization = `Bearer ${access_token}`
