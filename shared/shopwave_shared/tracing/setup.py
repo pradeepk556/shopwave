@@ -4,11 +4,19 @@ from __future__ import annotations
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.instrumentation.redis import RedisInstrumentor
-from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+try:
+    from opentelemetry.instrumentation.redis import RedisInstrumentor
+except ImportError:
+    RedisInstrumentor = None
+
+try:
+    from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+except ImportError:
+    SQLAlchemyInstrumentor = None
 
 
 def setup_tracing(service_name: str, otlp_endpoint: str, environment: str = "production") -> TracerProvider:
@@ -27,10 +35,19 @@ def setup_tracing(service_name: str, otlp_endpoint: str, environment: str = "pro
     provider.add_span_processor(BatchSpanProcessor(exporter))
     trace.set_tracer_provider(provider)
 
-    # Auto-instrument Redis
-    RedisInstrumentor().instrument()
-    # SQLAlchemy instrumented per-engine in each service
-    SQLAlchemyInstrumentor().instrument()
+    # Auto-instrument Redis if installed
+    if RedisInstrumentor:
+        try:
+            RedisInstrumentor().instrument()
+        except Exception:
+            pass
+
+    # Auto-instrument SQLAlchemy if installed
+    if SQLAlchemyInstrumentor:
+        try:
+            SQLAlchemyInstrumentor().instrument()
+        except Exception:
+            pass
 
     return provider
 
