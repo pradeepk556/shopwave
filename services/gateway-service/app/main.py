@@ -61,6 +61,7 @@ PUBLIC_PATHS = {
     "/api/v1/auth/login",
     "/api/v1/auth/register",
     "/api/v1/auth/refresh",
+    "/api/v1/auth/public-key",
     "/api/v1/products",          # read-only product listing
     "/health",
     "/metrics",
@@ -179,6 +180,12 @@ async def gateway_middleware(request: Request, call_next) -> Response:
     return response
 
 
+@app.get("/health", include_in_schema=False)
+async def health(request: Request) -> dict:
+    redis_h = await request.app.state.redis.health_check()
+    return {"service": settings.SERVICE_NAME, "status": "healthy", "dependencies": {"redis": redis_h}}
+
+
 @app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 async def proxy(request: Request, path: str) -> Response:
     full_path = f"/{path}"
@@ -239,12 +246,6 @@ async def proxy(request: Request, path: str) -> Response:
 @app.exception_handler(ShopWaveException)
 async def _exc(r: Request, e: ShopWaveException) -> JSONResponse:
     return JSONResponse(status_code=e.status_code, content=e.to_dict())
-
-
-@app.get("/health", include_in_schema=False)
-async def health(request: Request) -> dict:
-    redis_h = await request.app.state.redis.health_check()
-    return {"service": settings.SERVICE_NAME, "status": "healthy", "dependencies": {"redis": redis_h}}
 
 
 instrument_app(app)
