@@ -1,6 +1,8 @@
 """OpenTelemetry bootstrap for all ShopWave services."""
 from __future__ import annotations
 
+from contextlib import suppress
+
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -36,18 +38,14 @@ def setup_tracing(service_name: str, otlp_endpoint: str, environment: str = "pro
     trace.set_tracer_provider(provider)
 
     # Auto-instrument Redis if installed
-    if RedisInstrumentor:
-        try:
+    if RedisInstrumentor is not None:
+        with suppress(Exception):
             RedisInstrumentor().instrument()
-        except Exception:
-            pass
 
     # Auto-instrument SQLAlchemy if installed
-    if SQLAlchemyInstrumentor:
-        try:
+    if SQLAlchemyInstrumentor is not None:
+        with suppress(Exception):
             SQLAlchemyInstrumentor().instrument()
-        except Exception:
-            pass
 
     return provider
 
