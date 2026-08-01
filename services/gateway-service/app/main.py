@@ -72,9 +72,9 @@ PUBLIC_PATHS = {
 _jwt_public_key: str | None = None
 
 
-async def _get_public_key(http: httpx.AsyncClient) -> str:
+async def _get_public_key(http: httpx.AsyncClient, force_refresh: bool = False) -> str:
     global _jwt_public_key
-    if _jwt_public_key:
+    if _jwt_public_key and not force_refresh:
         return _jwt_public_key
     resp = await http.get(f"{settings.AUTH_SERVICE_URL}/api/v1/auth/public-key")
     resp.raise_for_status()
@@ -159,19 +159,24 @@ async def gateway_middleware(request: Request, call_next) -> Response:
         try:
             public_key = await _get_public_key(request.app.state.http)
             payload = jwt.decode(token, public_key, algorithms=[settings.JWT_ALGORITHM])
-            if await redis.is_token_blacklisted(payload.get("jti", "")):
+        except JWTError:
+            try:
+                public_key = await _get_public_key(request.app.state.http, force_refresh=True)
+                payload = jwt.decode(token, public_key, algorithms=[settings.JWT_ALGORITHM])
+            except JWTError:
                 return JSONResponse(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    content={"error": "UNAUTHORIZED", "message": "Token revoked."},
+                    content={"error": "UNAUTHORIZED", "message": "Invalid or expired token."},
                 )
-            request.state.user_id = payload.get("sub")
-            request.state.user_role = payload.get("role")
-            request.state.user_email = payload.get("email")
-        except JWTError:
+
+        if await redis.is_token_blacklisted(payload.get("jti", "")):
             return JSONResponse(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                content={"error": "UNAUTHORIZED", "message": "Invalid or expired token."},
+                content={"error": "UNAUTHORIZED", "message": "Token revoked."},
             )
+        request.state.user_id = payload.get("sub")
+        request.state.user_role = payload.get("role")
+        request.state.user_email = payload.get("email")
 
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start) * 1000

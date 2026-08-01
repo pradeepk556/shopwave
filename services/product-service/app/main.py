@@ -214,14 +214,15 @@ async def list_products(
     min_price: float | None = None, max_price: float | None = None,
 ) -> Any:
     redis: RedisClient = request.app.state.redis
-    cache_key = f"products:list:{page}:{page_size}:{category}:{q}:{min_price}:{max_price}"
+    cat_key = category.lower() if category else ""
+    cache_key = f"products:list:{page}:{page_size}:{cat_key}:{q}:{min_price}:{max_price}"
     cached = await redis.get_json(cache_key)
     if cached:
         return cached
 
     query = select(Product).where(Product.is_active == True)
     if category:
-        query = query.where(Product.category == category)
+        query = query.where(func.lower(Product.category) == category.lower())
     if q:
         query = query.where(Product.name.ilike(f"%{q}%"))
     if min_price is not None:

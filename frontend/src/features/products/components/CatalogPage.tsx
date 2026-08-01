@@ -81,15 +81,18 @@ export default function CatalogPage() {
 
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           <select
-            className="input-field max-w-[150px] bg-surface-900 border-white/10"
+            className="input-field max-w-[160px] bg-surface-900 border-white/10"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">All Categories</option>
-            <option value="electronics">Electronics</option>
-            <option value="apparel">Apparel</option>
-            <option value="home">Home & Kitchen</option>
-            <option value="books">Books</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Laptops">Laptops</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Wearables">Wearables</option>
+            <option value="Accessories">Accessories</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Lifestyle">Lifestyle</option>
           </select>
 
           <input
@@ -111,12 +114,31 @@ export default function CatalogPage() {
 
       {/* Products Grid */}
       {isLoading ? (
-        <div className="flex justify-center items-center py-20">
-          <Loader2 className="animate-spin text-brand-500" size={48} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="card animate-pulse space-y-4">
+              <div className="aspect-video rounded-xl bg-surface-800"></div>
+              <div className="h-5 bg-surface-800 rounded w-3/4"></div>
+              <div className="h-4 bg-surface-800 rounded w-1/2"></div>
+              <div className="h-4 bg-surface-800 rounded w-full"></div>
+              <div className="flex justify-between items-center pt-4">
+                <div className="h-6 bg-surface-800 rounded w-1/3"></div>
+                <div className="h-9 w-9 bg-surface-800 rounded-lg"></div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : error ? (
-        <div className="text-center py-20 text-red-400">
+        <div className="text-center py-20 text-red-400 glass">
           Failed to load catalog. Please check gateway connection.
+        </div>
+      ) : data?.items?.length === 0 ? (
+        <div className="text-center py-20 glass space-y-3">
+          <p className="text-xl font-bold">No products found</p>
+          <p className="text-white/50 text-sm">Try clearing filters or search terms.</p>
+          <button onClick={() => { setCategory(''); setSearch(''); setMinPrice(''); setMaxPrice(''); }} className="btn-secondary text-xs py-2 px-4">
+            Reset Filters
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">

@@ -32,29 +32,47 @@ def _load_private_key() -> str:
     path = Path(settings.JWT_PRIVATE_KEY_PATH)
     if path.exists():
         return path.read_text()
-    # Fallback for local dev (generate ephemeral key)
+    dev_key_path = Path("/tmp/dev_jwt_private.pem")
+    if dev_key_path.exists():
+        return dev_key_path.read_text()
+    
+    # Fallback for local dev: generate & persist key
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    return key.private_bytes(
+    pem = key.private_bytes(
         serialization.Encoding.PEM,
         serialization.PrivateFormat.TraditionalOpenSSL,
         serialization.NoEncryption(),
     ).decode()
+    try:
+        dev_key_path.write_text(pem)
+    except Exception:  # noqa: BLE001, S110
+        pass
+    return pem
 
 
 def _load_public_key() -> str:
     path = Path(settings.JWT_PUBLIC_KEY_PATH)
     if path.exists():
         return path.read_text()
+    dev_pub_path = Path("/tmp/dev_jwt_public.pem")
+    if dev_pub_path.exists():
+        return dev_pub_path.read_text()
+    
     # Derive from private key
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.serialization import load_pem_private_key
     priv = load_pem_private_key(_load_private_key().encode(), password=None)
-    return priv.public_key().public_bytes(
+    pem = priv.public_key().public_bytes(
         serialization.Encoding.PEM,
         serialization.PublicFormat.SubjectPublicKeyInfo,
     ).decode()
+    try:
+        dev_pub_path.write_text(pem)
+    except Exception:  # noqa: BLE001, S110
+        pass
+    return pem
 
 
 _PRIVATE_KEY: str | None = None

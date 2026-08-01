@@ -17,7 +17,9 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode;
     return <Navigate to="/login" replace />
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role.name)) {
+  const userRole = typeof user.role === 'string' ? user.role : (user.role?.name || '')
+
+  if (allowedRoles && !allowedRoles.includes(userRole)) {
     return <Navigate to="/" replace />
   }
 
