@@ -28,10 +28,10 @@ class UserRepository:
         await self._db.flush()
         return role
 
-    async def get_or_create_role(self, name: str) -> Role:
+    async def get_or_create_role(self, name: str, description: str = "") -> Role:
         role = await self.get_role_by_name(name)
         if not role:
-            role = await self.create_role(name)
+            role = await self.create_role(name, description)
         return role
 
     # ── User ──────────────────────────────────────────────────────────────────
