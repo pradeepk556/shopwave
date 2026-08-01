@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/services/api'
 import { useAppDispatch } from '@/app/store'
 import { addToCart } from '@/features/cart/cartSlice'
-import { Search, Plus, Loader2 } from 'lucide-react'
+import { Search, Plus } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 interface Product {
